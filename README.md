@@ -5,7 +5,14 @@ An n8n workflow that classifies inbound support messages with an LLM, routes the
 - **Model:** `openai/gpt-oss-120b` on Groq (free tier), temperature 0, strict JSON-schema output
 - **Design rule:** the LLM reads the message; deterministic code (`src/rules.js`, unit-tested) decides queue and escalation
 - **Docs:** [architecture](docs/architecture.md) · [prompts](docs/prompts.md)
-- **Demo video:** [`demo/arcvault-demo.mp4`](demo/arcvault-demo.mp4), all 5 samples end to end
+
+## Demo video
+
+All 5 samples end to end (3 min).
+
+<!-- VIDEO: replace this line with the GitHub attachment URL -->
+
+Full quality: [`demo/arcvault-demo.mp4`](demo/arcvault-demo.mp4)
 
 ## Live demo
 

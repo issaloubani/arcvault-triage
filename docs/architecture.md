@@ -8,16 +8,26 @@ The design rests on one rule: **the LLM reads, the code decides.** The model ret
 
 ## System design
 
-```
-  Email ──► Cloudflare Email Routing ──► Gmail ──► n8n IMAP trigger ─┐
-  Web form (/form/support) ──────────────────────────────────────────┤  channel workflows
-  API: POST /webhook/intake (X-API-Key) ─────────────────────────────┤  add {source, message}
-                                                                     ▼
-  ┌──────────────────────── n8n "ArcVault Intake & Triage" ────────────────────────┐
-  │ ① Normalize + validate → ② Groq LLM (one call) → ③ Triage Rules (JS) → ④ Save │
-  └─────────────────────────────────────────────────────────────────────────────────┘
-                                                                     ▼
-                       n8n Data Table `triage_records`  ──►  Triage Desk page (/webhook/inbox)
+```mermaid
+flowchart TB
+  subgraph CH["Channel workflows: each posts {source, message}"]
+    direction LR
+    EM["Email<br/>Cloudflare Email Routing → Gmail → IMAP trigger"]
+    FO["Web form<br/>/form/support"]
+  end
+  API["API<br/>POST /webhook/intake<br/>(X-API-Key)"]
+  subgraph CORE["n8n: ArcVault Intake & Triage"]
+    direction LR
+    N["① Normalize + validate"] --> L["② Groq LLM<br/>one call, strict JSON schema"]
+    L --> R["③ Triage Rules<br/>src/rules.js, unit-tested"]
+    R --> S["④ Save + reply"]
+  end
+  EM --> N
+  FO --> N
+  API --> N
+  S --> D[("n8n Data Table<br/>triage_records")]
+  D --> I["Triage Desk page<br/>/webhook/inbox"]
+  R -. "queue column" .-> Q["Engineering · Product · Billing · Support<br/>or Escalation for a human"]
 ```
 
 | Piece | Choice | Why |
