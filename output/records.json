@@ -1,0 +1,196 @@
+[
+  {
+    "id": "252",
+    "source": "email",
+    "received_at": "2026-12-12T02:58:59.782Z",
+    "message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.",
+    "category": "Bug Report",
+    "priority": "High",
+    "confidence": 0.96,
+    "core_issue": "The user cannot log in because they receive a 403 error after the recent update.",
+    "identifiers": {
+      "account_ids": [
+        "arcvault.io/user/jsmith"
+      ],
+      "invoice_numbers": [],
+      "error_codes": [
+        "403"
+      ],
+      "other": [
+        "last Tuesday"
+      ]
+    },
+    "amounts": {
+      "charged": null,
+      "expected": null,
+      "currency": null,
+      "disputed": null
+    },
+    "urgency": {
+      "level": "high",
+      "signals": [
+        "keep getting a 403 error",
+        "logging in"
+      ]
+    },
+    "queue": "Engineering",
+    "intended_queue": "Engineering",
+    "escalated": false,
+    "escalation_reasons": [],
+    "summary": "The user arcvault.io/user/jsmith receives a 403 error when attempting to log in after the Tuesday update. This prevents them from accessing the product. Investigate the 403 error and restore login functionality.",
+    "reasoning": "The issue is a single user’s login failure, not a widespread service disruption, so it fits a Bug Report rather than an Incident/Outage.",
+    "model": "openai/gpt-oss-120b",
+    "prompt_version": "v2"
+  },
+  {
+    "id": "253",
+    "source": "web_form",
+    "received_at": "2026-12-12T02:59:09.982Z",
+    "message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
+    "category": "Feature Request",
+    "priority": "Low",
+    "confidence": 0.96,
+    "core_issue": "Customer requests a bulk export feature for audit logs to improve compliance workflow.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [],
+      "error_codes": [],
+      "other": []
+    },
+    "amounts": {
+      "charged": null,
+      "expected": null,
+      "currency": null,
+      "disputed": null
+    },
+    "urgency": {
+      "level": "low",
+      "signals": []
+    },
+    "queue": "Product",
+    "intended_queue": "Product",
+    "escalated": false,
+    "escalation_reasons": [],
+    "summary": "Customer wants a bulk export option for audit logs. This would save them hours each month. Evaluate adding a bulk export feature for audit logs.",
+    "reasoning": "The message asks for a new capability (bulk export of audit logs) and does not describe a problem, outage, billing, or technical question, so it is a Feature Request.",
+    "model": "openai/gpt-oss-120b",
+    "prompt_version": "v2"
+  },
+  {
+    "id": "254",
+    "source": "support_portal",
+    "received_at": "2026-12-12T02:59:19.474Z",
+    "message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?",
+    "category": "Billing Issue",
+    "priority": "High",
+    "confidence": 0.95,
+    "core_issue": "Invoice #8821 was billed $1,240 instead of the contracted $980 per month.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [
+        "#8821"
+      ],
+      "error_codes": [],
+      "other": []
+    },
+    "amounts": {
+      "charged": 1240,
+      "expected": 980,
+      "currency": null,
+      "disputed": 260
+    },
+    "urgency": {
+      "level": "high",
+      "signals": [
+        "charge of $1,240",
+        "contract rate is $980/month"
+      ]
+    },
+    "queue": "Billing",
+    "intended_queue": "Billing",
+    "escalated": false,
+    "escalation_reasons": [],
+    "summary": "Invoice #8821 shows a $1,240 charge, exceeding the contract rate of $980 per month. This billing discrepancy needs correction. Adjust the invoice to reflect the correct amount.",
+    "reasoning": "The message reports an incorrect invoice amount, which is a billing dispute rather than a request for new functionality.",
+    "model": "openai/gpt-oss-120b",
+    "prompt_version": "v2"
+  },
+  {
+    "id": "255",
+    "source": "email",
+    "received_at": "2026-12-12T02:59:30.296Z",
+    "message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
+    "category": "Technical Question",
+    "priority": "Low",
+    "confidence": 0.95,
+    "core_issue": "User wants to know if SSO can be set up with Okta.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [],
+      "error_codes": [],
+      "other": []
+    },
+    "amounts": {
+      "charged": null,
+      "expected": null,
+      "currency": null,
+      "disputed": null
+    },
+    "urgency": {
+      "level": "low",
+      "signals": [
+        "set up SSO with Okta"
+      ]
+    },
+    "queue": "Support",
+    "intended_queue": "Support",
+    "escalated": false,
+    "escalation_reasons": [],
+    "summary": "User asks whether SSO can be configured with Okta. No service disruption or billing impact is mentioned. Provide documentation or steps for configuring Okta SSO.",
+    "reasoning": "The message asks how to configure SSO with Okta, which is a how‑to inquiry rather than a bug, request, billing, or outage.",
+    "model": "openai/gpt-oss-120b",
+    "prompt_version": "v2"
+  },
+  {
+    "id": "256",
+    "source": "web_form",
+    "received_at": "2026-12-12T02:59:40.107Z",
+    "message": "Your dashboard stopped loading for us around 2pm EST. Checked our end — it's definitely on yours. Multiple users affected.",
+    "category": "Incident/Outage",
+    "priority": "High",
+    "confidence": 0.96,
+    "core_issue": "Dashboard fails to load for multiple users since around 2pm EST.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [],
+      "error_codes": [],
+      "other": [
+        "2pm EST"
+      ]
+    },
+    "amounts": {
+      "charged": null,
+      "expected": null,
+      "currency": null,
+      "disputed": null
+    },
+    "urgency": {
+      "level": "high",
+      "signals": [
+        "stopped loading",
+        "Multiple users affected"
+      ]
+    },
+    "queue": "Escalation",
+    "intended_queue": "Engineering",
+    "escalated": true,
+    "escalation_reasons": [
+      "incident",
+      "outage_keywords"
+    ],
+    "summary": "The dashboard stopped loading for multiple users at around 2pm EST. This outage prevents users from accessing their data. Investigate and restore dashboard functionality.",
+    "reasoning": "The message describes a service outage affecting multiple users, which fits Incident/Outage better than a Bug Report that would affect a single user.",
+    "model": "openai/gpt-oss-120b",
+    "prompt_version": "v2"
+  }
+]

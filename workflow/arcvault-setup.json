@@ -1,0 +1,205 @@
+{
+  "updatedAt": "2026-12-11T19:20:49.469Z",
+  "createdAt": "2026-12-11T19:20:49.469Z",
+  "id": "arcvaultSetup001",
+  "name": "ArcVault Setup / Reset (create + clear data table)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "2d275bca-dab5-52e5-b42e-1b2ef5fae807",
+      "name": "Note: setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "parameters": {
+        "content": "### Setup / Reset\nCreates the `triage_records` Data Table if missing, then deletes all rows.\nUse: publish → `POST /webhook/setup` (header `X-API-Key`) once → unpublish.\n(Webhook instead of a manual trigger because the `n8n execute` CLI does not load the Data Table module.)",
+        "width": 760,
+        "height": 460,
+        "color": 7
+      }
+    },
+    {
+      "id": "d68b736a-9ac9-5776-98c6-57de22f148c4",
+      "name": "Run Once",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "setup",
+        "responseMode": "lastNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "webhookId": "571cac76-7005-523c-b718-e6d7ab8d5a6e",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "arcvaultApiKey01",
+          "name": "ArcVault Intake API Key"
+        }
+      }
+    },
+    {
+      "id": "d0d17354-8958-51f2-a1fd-53c07ad39a22",
+      "name": "Create Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "triage_records",
+        "columns": {
+          "column": [
+            {
+              "name": "record_id",
+              "type": "string"
+            },
+            {
+              "name": "received_at",
+              "type": "string"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "string"
+            },
+            {
+              "name": "intended_queue",
+              "type": "string"
+            },
+            {
+              "name": "escalated",
+              "type": "boolean"
+            },
+            {
+              "name": "escalation_reasons",
+              "type": "string"
+            },
+            {
+              "name": "category",
+              "type": "string"
+            },
+            {
+              "name": "priority",
+              "type": "string"
+            },
+            {
+              "name": "confidence",
+              "type": "number"
+            },
+            {
+              "name": "core_issue",
+              "type": "string"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            },
+            {
+              "name": "record_json",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "791b5330-5abe-5039-b8e4-3cc1cfd4d516",
+      "name": "Clear Rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "clear",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "triage_records"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run Once": {
+      "main": [
+        [
+          {
+            "node": "Create Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Table": {
+      "main": [
+        [
+          {
+            "node": "Clear Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "42048a4b-cb2b-4bfb-a547-6f9691d2517f",
+  "activeVersionId": null,
+  "versionCounter": 5,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-11T19:20:49.482Z",
+      "createdAt": "2026-12-11T19:20:49.482Z",
+      "role": "workflow:owner",
+      "workflowId": "arcvaultSetup001",
+      "projectId": "K1JbJj1PH8LxuTf9",
+      "project": {
+        "updatedAt": "2026-12-12T00:22:11.611Z",
+        "createdAt": "2026-12-11T16:49:24.603Z",
+        "id": "K1JbJj1PH8LxuTf9",
+        "name": "Issa Loubani <issa.loubani.5@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "006991e9-c338-4dbe-9bf8-3ba6889ea8b7"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

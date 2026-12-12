@@ -1,0 +1,134 @@
+{
+  "updatedAt": "2026-12-12T01:16:03.820Z",
+  "createdAt": "2026-12-12T01:02:12.024Z",
+  "id": "arcvaultEmail001",
+  "name": "ArcVault Channel: Email",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### Channel: Email\nsupport@loubalab.com → Cloudflare Email Routing → Gmail inbox.\n1. **New Email (IMAP)** polls for unread mail, marks it read\n2. **Send to Intake** posts `{source: \"email\", message: subject + body}` to the main workflow's Intake Webhook\nSetup: pick the IMAP credential on the first node, then publish.",
+        "height": 500,
+        "width": 760,
+        "color": 7
+      },
+      "id": "09aaad89-55fe-51e7-988a-3158cde66e8e",
+      "name": "Note: email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\", [\"TO\", \"support@loubalab.com\"]]",
+          "forceReconnect": 10
+        }
+      },
+      "id": "33465da9-ccea-568b-b724-34ff167e5a32",
+      "name": "New Email (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "W5a384O5xmsmpWyf",
+          "name": "IMAP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/intake",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ source: 'email', message: ('Subject: ' + ($json.subject || '') + '\\n\\n' + ($json.textPlain || '')).trim() }) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "f2e8c7e8-b9de-53da-a699-e99a6867a457",
+      "name": "Send to Intake",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "arcvaultApiKey01",
+          "name": "ArcVault Intake API Key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Email (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Send to Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": {
+    "node:New Email (IMAP)": {
+      "lastMessageUid": 22491
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "5b122b44-bb4f-4f95-9c32-9ba8e9be0aa9",
+  "activeVersionId": "5b122b44-bb4f-4f95-9c32-9ba8e9be0aa9",
+  "versionCounter": 4,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-12T01:02:12.036Z",
+      "createdAt": "2026-12-12T01:02:12.036Z",
+      "role": "workflow:owner",
+      "workflowId": "arcvaultEmail001",
+      "projectId": "K1JbJj1PH8LxuTf9",
+      "project": {
+        "updatedAt": "2026-12-12T00:22:11.611Z",
+        "createdAt": "2026-12-11T16:49:24.603Z",
+        "id": "K1JbJj1PH8LxuTf9",
+        "name": "Issa Loubani <issa.loubani.5@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "006991e9-c338-4dbe-9bf8-3ba6889ea8b7"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version bf01fb7e",
+    "description": ""
+  }
+}

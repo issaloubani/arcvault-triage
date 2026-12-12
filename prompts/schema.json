@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reasoning", "category", "priority", "confidence", "core_issue", "identifiers", "amounts", "urgency", "summary"],
+  "properties": {
+    "reasoning": { "type": "string" },
+    "category": { "type": "string", "enum": ["Bug Report", "Feature Request", "Billing Issue", "Technical Question", "Incident/Outage"] },
+    "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
+    "confidence": { "type": "number" },
+    "core_issue": { "type": "string" },
+    "identifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["account_ids", "invoice_numbers", "error_codes", "other"],
+      "properties": {
+        "account_ids": { "type": "array", "items": { "type": "string" } },
+        "invoice_numbers": { "type": "array", "items": { "type": "string" } },
+        "error_codes": { "type": "array", "items": { "type": "string" } },
+        "other": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "amounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["charged", "expected", "currency"],
+      "properties": {
+        "charged": { "type": ["number", "null"] },
+        "expected": { "type": ["number", "null"] },
+        "currency": { "type": ["string", "null"] }
+      }
+    },
+    "urgency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "signals"],
+      "properties": {
+        "level": { "type": "string", "enum": ["low", "medium", "high"] },
+        "signals": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "summary": { "type": "string" }
+  }
+}

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArcVault · Triage Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F5F7; --surface:#fff; --sunk:#F7F8FA; --ink:#0F1419; --ink-2:#57606A; --rule:#E3E6EA; --rule-2:#EDEFF2;
+  --accent:#2457F5; --accent-soft:#F3F6FF; --esc:#C2410C; --esc-ink:#B03A0A; --esc-soft:#FFF1E8; --esc-line:#F6CDB2;
+  --ok:#1F9D55; --ok-soft:#E8F5EC; --ok-ink:#1F6B3A;
+  --head:'Space Grotesk',system-ui,sans-serif; --sans:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.label{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:14px 32px;background:var(--surface);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}
+.brand small{display:block;font:500 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.brand h1{font:700 20px/1.2 var(--head);letter-spacing:-.01em}
+.search{flex:1 1 280px;max-width:460px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;color:var(--ink-2)}
+.search:focus-within{border-color:var(--accent);background:#fff}
+.search input{flex:1;border:0;background:transparent;font:inherit;color:var(--ink);outline:none;min-width:0}
+.status{display:flex;align-items:center;gap:10px;font:12px/1.4 var(--mono);color:var(--ink-2)}
+.live{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--ok-soft);color:var(--ok-ink);font-weight:500}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+.live.stale{background:var(--esc-soft);color:var(--esc-ink)} .live.stale::before{background:var(--esc);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+
+/* KPI cards */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:20px 32px 0}
+.kpi{text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;transition:border-color .15s,box-shadow .15s}
+.kpi:hover{border-color:#B9C0C8}
+.kpi[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px rgba(15,20,25,.08)}
+.kpi .t{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px}
+.kpi b{display:block;font:600 36px/1.1 var(--head);margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--ink-2)}
+.kpi.review b{color:var(--esc)} .kpi.review .t::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--esc)}
+
+/* layout */
+.body{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px;padding:20px 32px 40px}
+nav{flex:1 1 200px;max-width:220px;display:flex;flex-direction:column;gap:2px}
+nav .label{padding:4px 10px 10px} nav .label.gap{padding-top:22px}
+.view{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 10px;border-radius:8px;font-weight:500;text-align:left}
+.view:hover{background:#E9ECEF}
+.view i{font:normal 12px var(--mono);color:var(--ink-2)}
+.view[aria-current=true]{background:var(--ink);color:#fff} .view[aria-current=true] i{color:#fff}
+
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:12px}
+.list{flex:999 1 560px;min-width:0;overflow:hidden}
+.list-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 18px}
+.list-head h2{font:600 18px/1.2 var(--head)}
+.list-head span{font:12px var(--mono);color:var(--ink-2)}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:680px;border-collapse:separate;border-spacing:0}
+th{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);background:#FAFBFC}
+td{padding:14px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#FAFBFC}
+tbody tr[aria-selected=true] td{background:var(--accent-soft)}
+tbody tr[aria-selected=true] td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.anim tbody tr{opacity:0;animation:rise .35s forwards}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.tk-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--mono);color:var(--ink-2);margin-bottom:3px}
+.tk-top .id{color:var(--ink);font-weight:500}
+.tk-issue{font-weight:500}
+.sub{font-size:12px;color:var(--ink-2)}
+.age{text-align:right;font:12px var(--mono);color:var(--ink-2);white-space:nowrap}
+.flag-pill{font:600 10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:99px;background:var(--esc-soft);color:var(--esc-ink)}
+.prio{display:inline-block;font:600 11px/1 var(--sans);padding:4px 7px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+.prio.High{background:var(--ink);color:#fff;border-color:var(--ink)}
+.prio.Medium{border-color:#C9CED4}
+.prio.Low{color:var(--ink-2);border-color:var(--rule);border-style:dashed}
+.conf{display:flex;align-items:center;gap:8px;font:12px var(--mono)}
+.conf .track{width:48px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden;flex:none}
+.conf .fill{display:block;height:100%;background:var(--accent)}
+.conf.low{color:var(--esc-ink)} .conf.low .fill{background:var(--esc)}
+.empty{padding:56px 20px;text-align:center;color:var(--ink-2)}
+.empty b{display:block;font:600 18px var(--head);color:var(--ink);margin-bottom:4px}
+
+/* detail */
+aside{flex:1 1 380px;max-width:460px;padding:20px 22px 24px;display:flex;flex-direction:column;gap:18px;position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}
+aside h2{font:600 21px/1.25 var(--head);margin-top:6px}
+.kicker{font:12px var(--mono);color:var(--ink-2)}
+.flag{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--esc-soft);border:1px solid var(--esc-line)}
+.flag strong{display:block;color:#8A2E08} .flag div div{font-size:13px;color:#6B2A0D}
+.flag svg{flex:none;margin-top:1px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:14px;background:var(--sunk);border-radius:10px}
+dl .wide{grid-column:1/-1}
+dt{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+dd{margin:2px 0 0}
+h3.label{margin-bottom:8px}
+.summary{font-size:15px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:12px var(--mono);padding:3px 8px;border-radius:6px;background:#EEF1F4}
+.chip.q{font-family:var(--sans);background:none;border:1px solid var(--rule)}
+blockquote{padding:12px 14px;background:var(--sunk);border-radius:10px;font-size:13px;line-height:1.6;color:#3A424B;white-space:pre-wrap;overflow-wrap:anywhere}
+details{border-top:1px solid var(--rule-2);padding-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:13px}
+details p{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.model{font:12px var(--mono);color:var(--ink-2)}
+.placeholder{color:var(--ink-2);text-align:center;padding:60px 10px}
+.placeholder b{display:block;font:600 17px var(--head);color:var(--ink);margin-bottom:4px}
+
+/* sign-in */
+.login{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);padding:16px}
+.login[hidden]{display:none}
+.login form{width:min(380px,100%);padding:28px;display:flex;flex-direction:column;gap:14px}
+.login .brand{margin-bottom:6px}
+.login label{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:13px}
+.login input{height:40px;padding:0 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;outline:none}
+.login input:focus{border-color:var(--accent);background:#fff}
+.login .err{min-height:18px;font-size:13px;color:var(--esc-ink)}
+.login button{height:40px;border-radius:8px;background:var(--ink);color:#fff;font-weight:600}
+.login button:hover{background:#26303A}
+.signout{font:12px var(--mono);color:var(--ink-2);padding:4px 8px;border:1px solid var(--rule);border-radius:6px}
+.signout:hover{color:var(--ink);border-color:#B9C0C8}
+
+@media (max-width:1100px){
+  nav{max-width:none;flex-direction:row;flex-wrap:wrap;gap:6px} nav .label{display:none}
+  .view{border:1px solid var(--rule);background:var(--surface)}
+  aside{max-width:none;position:static;max-height:none}
+}
+@media (max-width:720px){
+  header,.kpis,.body{padding-left:16px;padding-right:16px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <form class="panel" id="login-form" aria-label="Sign in">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0F1419"/><path d="M9 22 L16 9 L23 22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18 H20" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><small>ArcVault Support</small><h1>Triage Desk</h1></div>
+    </div>
+    <label>User<input name="user" autocomplete="username" required autofocus></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="login-error" role="alert"></p>
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+<header>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0F1419"/><path d="M9 22 L16 9 L23 22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18 H20" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div><small>ArcVault Support</small><h1>Triage Desk</h1></div>
+  </div>
+  <label class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <span class="sr">Search tickets</span>
+    <input id="q" type="search" placeholder="Search by ticket #, issue or message" autocomplete="off">
+  </label>
+  <div class="status"><span class="live" id="live">Live</span><span id="updated"></span><button class="signout" id="logout">Sign out</button></div>
+</header>
+
+<div class="kpis" role="group" aria-label="Quick views">
+  <button class="kpi review" data-view="review"><span class="t">Needs review</span><b id="n-review">0</b><span class="s">waiting for a human</span></button>
+  <button class="kpi" data-view="high"><span class="t">High priority</span><b id="n-high">0</b><span class="s" id="s-high">of open tickets</span></button>
+  <button class="kpi" data-view="lowconf"><span class="t">Low confidence</span><b id="n-lowconf">0</b><span class="s">model under 70%</span></button>
+  <button class="kpi" data-view="all"><span class="t">All tickets</span><b id="n-all">0</b><span class="s">on file</span></button>
+</div>
+
+<div class="body">
+  <nav aria-label="Views">
+    <div class="label">Triage</div><div id="views-triage" style="display:contents"></div>
+    <div class="label gap">Team queues</div><div id="views-queues" style="display:contents"></div>
+  </nav>
+  <section class="panel list">
+    <div class="list-head"><h2 id="list-title"></h2><span id="list-count"></span></div>
+    <div class="scroll" id="tickets"></div>
+  </section>
+  <aside class="panel" id="detail" aria-live="polite"></aside>
+</div>
+
+<script>
+const THRESHOLD = 0.7;
+const QUEUES = ['Engineering', 'Product', 'Billing', 'Support', 'Escalation'];
+const REASONS = {
+  low_confidence: 'Model confidence below 70%',
+  incident: 'Classified as an incident / outage',
+  outage_keywords: 'Message mentions an outage or all users',
+  billing_over_500: 'Disputed amount over $500',
+  llm_output_invalid: 'AI output failed validation',
+};
+const VIEWS = {
+  review: { title: 'Needs review', test: r => r.escalated },
+  high: { title: 'High priority', test: r => r.priority === 'High' },
+  lowconf: { title: 'Low confidence', test: r => r.confidence != null && r.confidence < THRESHOLD },
+  all: { title: 'All tickets', test: () => true },
+  ...Object.fromEntries(QUEUES.map(q => [q, { title: q, test: r => r.queue === q }])),
+};
+
+let auth = null, timer = null; // login kept in memory only: the page runs sandboxed, so no storage
+let records = [], view = 'review', selected = null, query = '', animate = true, lastSync = null;
+
+// DOM helper: text only, never innerHTML with record data.
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v; else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false && kid !== '') el.append(kid);
+  return el;
+}
+const svg = (html) => { const s = document.createElement('span'); s.innerHTML = html; return s.firstChild; }; // static markup only
+const pct = c => c == null ? 'n/a' : Math.round(c * 100) + '%';
+const ago = iso => {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'now'; if (s < 3600) return Math.floor(s / 60) + 'm';
+  if (s < 86400) return Math.floor(s / 3600) + 'h'; if (s < 604800) return Math.floor(s / 86400) + 'd';
+  return new Date(iso).toLocaleDateString();
+};
+const money = (n, cur) => n == null ? null : (cur && cur !== 'USD' ? cur + ' ' : '$') + n.toLocaleString();
+const src = s => (s || '').replace(/_/g, ' ');
+const matches = r => !query || [r.id, r.core_issue, r.message, r.category, r.summary].some(x => String(x ?? '').toLowerCase().includes(query));
+
+function load(data) {
+  records = Object.values(data || {}).flat().sort((a, b) => b.received_at.localeCompare(a.received_at));
+  lastSync = new Date();
+  render();
+}
+
+function render() {
+  const count = v => records.filter(VIEWS[v].test).length;
+  for (const v of ['review', 'high', 'lowconf', 'all']) document.getElementById('n-' + v).textContent = count(v);
+  document.getElementById('s-high').textContent = records.length ? Math.round(count('high') / records.length * 100) + '% of tickets' : 'of tickets';
+  document.querySelectorAll('.kpi').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+  renderSync();
+
+  const viewBtn = v => h('button', { class: 'view', 'aria-current': String(v === view), onclick: () => setView(v) }, VIEWS[v].title, h('i', {}, count(v)));
+  document.getElementById('views-triage').replaceChildren(...['review', 'high', 'lowconf', 'all'].map(viewBtn));
+  document.getElementById('views-queues').replaceChildren(...QUEUES.map(viewBtn));
+
+  const list = records.filter(VIEWS[view].test).filter(matches);
+  document.getElementById('list-title').textContent = VIEWS[view].title;
+  document.getElementById('list-count').textContent = `${list.length} ticket${list.length === 1 ? '' : 's'} · newest first`;
+
+  const box = document.getElementById('tickets');
+  box.classList.toggle('anim', animate); animate = false;
+  if (!list.length) {
+    box.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Nothing here.'),
+      query ? 'No ticket matches that search.' : view === 'review' ? 'No ticket is waiting for a human.' : 'No tickets match this view.'));
+  } else {
+    box.replaceChildren(h('table', {},
+      h('thead', {}, h('tr', {},
+        h('th', { scope: 'col', style: 'width:52%' }, 'Ticket'), h('th', { scope: 'col', style: 'width:16%' }, 'Queue'),
+        h('th', { scope: 'col', style: 'width:11%' }, 'Priority'), h('th', { scope: 'col', style: 'width:13%' }, 'Confidence'),
+        h('th', { scope: 'col', style: 'width:8%;text-align:right' }, 'Age'))),
+      h('tbody', {}, list.map(row))));
+  }
+  if (selected && !records.some(r => r.id === selected)) selected = null;
+  renderDetail();
+}
+
+function renderSync() {
+  if (!lastSync) return;
+  const stale = Date.now() - lastSync > 65000;
+  const live = document.getElementById('live');
+  live.classList.toggle('stale', stale); live.textContent = stale ? 'Stale' : 'Live';
+  document.getElementById('updated').textContent = 'synced ' + lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · refresh 20s';
+}
+
+function row(r, i) {
+  const low = r.confidence != null && r.confidence < THRESHOLD;
+  const pick = () => { selected = r.id; render(); };
+  return h('tr', {
+    tabindex: '0', 'aria-selected': String(r.id === selected), style: `animation-delay:${Math.min(i, 12) * 30}ms`,
+    onclick: pick, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } },
+  },
+    h('td', {},
+      h('div', { class: 'tk-top' }, h('span', { class: 'id' }, '#' + r.id), h('span', {}, `${r.category || 'Unclassified'} · ${src(r.source)}`),
+        r.escalated && h('span', { class: 'flag-pill' }, 'Review')),
+      h('div', { class: 'tk-issue' }, r.core_issue || (r.message || '').slice(0, 120))),
+    h('td', {}, h('div', {}, r.queue || 'n/a'), r.escalated && r.intended_queue && h('div', { class: 'sub' }, '→ ' + r.intended_queue)),
+    h('td', {}, r.priority ? h('span', { class: 'prio ' + r.priority }, r.priority) : h('span', { class: 'sub' }, 'n/a')),
+    h('td', {}, h('div', { class: 'conf' + (low ? ' low' : '') },
+      h('span', { class: 'track' }, h('span', { class: 'fill', style: `width:${(r.confidence || 0) * 100}%` })), pct(r.confidence))),
+    h('td', { class: 'age', title: new Date(r.received_at).toLocaleString() }, ago(r.received_at)));
+}
+
+const WARN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B03A0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>';
+
+function renderDetail() {
+  const box = document.getElementById('detail');
+  const r = records.find(x => x.id === selected);
+  if (!r) return box.replaceChildren(h('div', { class: 'placeholder' }, h('b', {}, 'No ticket selected'), 'Pick a row to read the full triage.'));
+  const ids = r.identifiers || {};
+  const chips = [...(ids.account_ids || []), ...(ids.invoice_numbers || []), ...(ids.error_codes || []), ...(ids.other || [])];
+  const a = r.amounts || {};
+  const fact = (k, v, wide) => h('div', { class: wide ? 'wide' : null }, h('dt', {}, k), h('dd', {}, v));
+  box.replaceChildren(...[
+    h('div', {}, h('div', { class: 'kicker' }, `Ticket #${r.id} · ${new Date(r.received_at).toLocaleString()}`),
+      h('h2', {}, r.core_issue || 'Unclassified message')),
+    r.escalated && h('div', { class: 'flag' }, svg(WARN),
+      h('div', {}, h('strong', {}, 'Flagged for human review'), h('div', {}, (r.escalation_reasons || []).map(x => REASONS[x] || x).join(' · ')))),
+    h('dl', {},
+      fact('Queue', [r.queue || 'n/a', r.escalated && r.intended_queue && h('span', { class: 'sub' }, ' → ' + r.intended_queue)]),
+      fact('Category', r.category || 'n/a'),
+      fact('Priority', r.priority || 'n/a'),
+      fact('Confidence', pct(r.confidence)),
+      fact('Urgency', r.urgency?.level || 'n/a'),
+      fact('Source', src(r.source) || 'n/a'),
+      a.disputed != null && fact('Disputed', [h('b', {}, money(a.disputed, a.currency)),
+        a.expected != null && h('span', { class: 'sub' }, ` · charged ${money(a.charged, a.currency)}, expected ${money(a.expected, a.currency)}`)], true)),
+    r.summary && h('section', {}, h('h3', { class: 'label' }, 'Summary for the team'), h('p', { class: 'summary' }, r.summary)),
+    chips.length > 0 && h('section', {}, h('h3', { class: 'label' }, 'Identifiers'), h('div', { class: 'chips' }, chips.map(c => h('span', { class: 'chip' }, c)))),
+    r.urgency?.signals?.length > 0 && h('section', {}, h('h3', { class: 'label' }, 'Urgency signals'),
+      h('div', { class: 'chips' }, r.urgency.signals.map(c => h('span', { class: 'chip q' }, '“' + c + '”')))),
+    h('section', {}, h('h3', { class: 'label' }, 'Original message'), h('blockquote', {}, r.message || '')),
+    r.reasoning && h('details', {}, h('summary', {}, 'Why the model chose this'), h('p', {}, r.reasoning)),
+    h('div', { class: 'model' }, `${r.model || 'n/a'} · prompt ${r.prompt_version || 'n/a'}`),
+  ].filter(Boolean));
+}
+
+function setView(v) { view = v; animate = true; render(); }
+document.querySelectorAll('.kpi').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+document.getElementById('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+
+// The page itself is public and holds no data; records come from /webhook/queues with the login header.
+async function fetchQueues() {
+  const r = await fetch('/webhook/queues', { headers: { 'X-Inbox-Login': auth } });
+  if (r.status === 401 || r.status === 403) throw new Error('auth');
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+function logout() {
+  auth = null; clearInterval(timer); records = []; selected = null; lastSync = null; render();
+  document.getElementById('login').hidden = false;
+}
+document.getElementById('logout').addEventListener('click', logout);
+document.getElementById('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.elements, err = document.getElementById('login-error');
+  err.textContent = '';
+  try { auth = btoa(f.user.value + ':' + f.password.value); } catch { err.textContent = 'Use plain characters only.'; return; }
+  try { animate = true; load(await fetchQueues()); }
+  catch (x) { auth = null; err.textContent = x.message === 'auth' ? 'Wrong user or password.' : 'Could not reach the server.'; return; }
+  e.target.reset(); document.getElementById('login').hidden = true;
+  // Refresh every 20 s; a rejected login signs out, a network error just marks the page stale.
+  timer = setInterval(() => fetchQueues().then(load).catch(x => x.message === 'auth' ? logout() : renderSync()), 20000);
+});
+render();
+</script>
+</body>
+</html>

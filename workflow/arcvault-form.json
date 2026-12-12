@@ -1,0 +1,164 @@
+{
+  "updatedAt": "2026-12-12T01:01:59.108Z",
+  "createdAt": "2026-12-12T01:01:59.108Z",
+  "id": "arcvaultForm0001",
+  "name": "ArcVault Channel: Web Form",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "8669fd94-4dd2-5352-9fbe-4615587548e6",
+      "name": "Note: form",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -300
+      ],
+      "parameters": {
+        "content": "### Channel: Web Form\nPublic page: **/form/support**\n1. **Support Form** collects the message\n2. **Send to Intake** posts `{source: \"web_form\", message}` to the main workflow's Intake Webhook (all triage logic lives there)\n3. **Show Result** tells the customer the ticket number, category and queue",
+        "width": 760,
+        "height": 500,
+        "color": 7
+      }
+    },
+    {
+      "id": "37855251-acd7-58cd-b1f0-97fe4cdbd6ea",
+      "name": "Support Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "ArcVault Support",
+        "formDescription": "Describe your issue or request. Include account IDs, invoice numbers or error codes if you have them.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Message",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "e.g. Since this morning I get error 403 when logging in…"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "support"
+        }
+      },
+      "webhookId": "6f0e7a93-a3c5-5094-a16a-6d45d40c1fc0"
+    },
+    {
+      "id": "d166d738-0c15-559d-beaa-b3a667b32a6e",
+      "name": "Send to Intake",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/intake",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ source: 'web_form', message: $json.Message }) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "arcvaultApiKey01",
+          "name": "ArcVault Intake API Key"
+        }
+      }
+    },
+    {
+      "id": "49e65d15-764e-5d5e-9cdf-1b487f93675e",
+      "name": "Show Result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Thanks, we got it",
+        "completionMessage": "=Ticket #{{ $json.id }} · {{ $json.category }} · {{ $json.priority }} priority. {{ $json.escalated ? 'Flagged for human review.' : 'Routed to the ' + $json.queue + ' team.' }}",
+        "options": {}
+      },
+      "webhookId": "9e63de5f-1c81-5ff2-8b9b-211c38a6b29d"
+    }
+  ],
+  "connections": {
+    "Support Form": {
+      "main": [
+        [
+          {
+            "node": "Send to Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Intake": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "a74cba66-9cb2-41db-9e55-9b8a6fe34f70",
+  "activeVersionId": "a74cba66-9cb2-41db-9e55-9b8a6fe34f70",
+  "versionCounter": 1,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-12T01:01:59.115Z",
+      "createdAt": "2026-12-12T01:01:59.115Z",
+      "role": "workflow:owner",
+      "workflowId": "arcvaultForm0001",
+      "projectId": "K1JbJj1PH8LxuTf9",
+      "project": {
+        "updatedAt": "2026-12-12T00:22:11.611Z",
+        "createdAt": "2026-12-11T16:49:24.603Z",
+        "id": "K1JbJj1PH8LxuTf9",
+        "name": "Issa Loubani <issa.loubani.5@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "006991e9-c338-4dbe-9bf8-3ba6889ea8b7"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
