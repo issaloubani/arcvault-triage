@@ -84,10 +84,9 @@ Source: [`prompts/schema.json`](../prompts/schema.json). Every field is required
 | v0 | Sample 1 priority Medium for a user who cannot log in | Rubric said "one user degraded" = Medium | High now includes "cannot use the product at all (e.g. cannot log in)" |
 | v0 | Urgency signals wrapped in extra `\"` quotes | Formatting noise in the record | "without added quotation marks" |
 | v1 | Summary still said "The support team should investigate" at temperature 0 | A "don't" rule alone was not enough | v2: summary must end with a subject-less imperative, with an example. Fixed on all 5 samples |
-| all | Confidence 0.95-0.96 on every sample, and 0.78 on a deliberately mixed message ("things feel off" + "invoices look different"), which went to Billing without escalation | Self-reported confidence is not calibrated | Kept the 0.70 rule (the brief requires it) and the deterministic keyword rules as a backstop. Real fix is in Phase 2 (logprobs or self-consistency) |
+| all | Confidence 0.95-0.96 on every sample, and 0.78 on a deliberately mixed message ("things feel off" + "invoices look different"; a one-off probe with `scripts/prompt_probe.py`), which went to Billing without escalation | Self-reported confidence is not calibrated | Kept the 0.70 rule (the brief requires it) and the deterministic keyword rules as a backstop. Real fix is in Phase 2 (logprobs or self-consistency) |
 
 Still open in v2 (visible in `output/records.json`):
 
-- Sample 1 signal `"login"` is not a verbatim phrase (the message says "logging in"). A code check that each signal is a substring of the message would catch it.
 - Sample 3 `currency` is `null` although the message uses `$`. Harmless today (the threshold is in USD) but the rule should say "infer the currency from the symbol".
-- Sample 3 urgency signal `"look into this"` is weak evidence for `high`; the level is right (money disputed) but the signal is not.
+- Urgency signals are verbatim phrases on all 5 samples in this run, but nothing enforces it: an earlier run returned `"login"` for "logging in". A code check that each signal is a substring of the message would catch it (Phase 2).

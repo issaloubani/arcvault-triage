@@ -6,6 +6,23 @@ An n8n workflow that classifies inbound support messages with an LLM, routes the
 - **Design rule:** the LLM reads the message; deterministic code (`src/rules.js`, unit-tested) decides queue and escalation
 - **Docs:** [architecture](docs/architecture.md) · [prompts](docs/prompts.md)
 
+## Scope and time
+
+About 2 hours of build, 2.5 with the video (the brief suggests 3–5). The deliverable is the core workflow, `workflow/arcvault-triage.json`, in four steps: normalize → one LLM call → deterministic rules → save. Everything else is thin delivery around it and holds no triage logic: two channel workflows (web form, email) that only POST to the intake webhook, and two read-only pages (Triage Desk, workflow diagrams) so results can be seen without an n8n login.
+
+## Deliverables
+
+| Brief item | Where |
+|---|---|
+| Working workflow (screen recording, all 5 samples end to end) | [Demo video](#demo-video) (plays in this page) |
+| Working workflow (read-only, no login) | https://arcvault.loubalab.com/webhook/flows draws every workflow from its JSON; [`viewer.html`](viewer.html) shows the same on n8n's own canvas when opened locally |
+| Working workflow (exported JSON) | [`workflow/`](workflow/): `arcvault-triage.json` is the core pipeline; `-form`, `-email` are the channels; `-inbox` is the Triage Desk page; `-setup` creates or clears the table; `-flows` serves the diagram page |
+| Output records for the 5 samples | [`output/records.json`](output/records.json) |
+| Prompt documentation | [`docs/prompts.md`](docs/prompts.md) |
+| Architecture write-up | [`docs/architecture.md`](docs/architecture.md) |
+
+The exported workflows reference n8n credentials by ID only; no secret is in them.
+
 ## Demo video
 
 All 5 samples end to end (3 min).
@@ -35,18 +52,22 @@ curl -X POST https://arcvault.loubalab.com/webhook/intake \
 
 The response is the full triage record. An empty message returns `400`; a missing or wrong key returns `403`.
 
-## Deliverables
+## Security
 
-| Brief item | Where |
-|---|---|
-| Working workflow (screen recording, all 5 samples end to end) | [`demo/arcvault-demo.mp4`](demo/arcvault-demo.mp4) |
-| Working workflow (read-only, no login) | https://arcvault.loubalab.com/webhook/flows draws every workflow from its JSON; [`viewer.html`](viewer.html) shows the same on n8n's own canvas when opened locally |
-| Working workflow (exported JSON) | [`workflow/`](workflow/): `arcvault-triage.json` is the core pipeline; `-form`, `-email` are the channels; `-inbox` is the Triage Desk page; `-setup` creates or clears the table; `-flows` serves the diagram page |
-| Output records for the 5 samples | [`output/records.json`](output/records.json) |
-| Prompt documentation | [`docs/prompts.md`](docs/prompts.md) |
-| Architecture write-up | [`docs/architecture.md`](docs/architecture.md) |
+- The Groq API key is a Podman secret injected as an environment variable; it is never in the workflow JSON or this repo.
+- `POST /webhook/intake` and `POST /webhook/setup` require an `X-API-Key` header (n8n Header Auth). The setup/reset workflow also stays unpublished when not in use.
+- The Triage Desk page is public but holds no data: its sign-in form loads records from `/webhook/queues`, which requires an `X-Inbox-Login` header. The web form is public by design, like any support form.
+- The customer's message is delimited and marked as data in the prompt; routing never depends on free text the model writes.
 
-The exported workflows reference n8n credentials by ID only; no secret is in them.
+## Built with Claude Code
+
+I built this with Claude Code. What it got wrong, and how each was caught and fixed:
+
+- **Overwrote a live page with a stale copy.** Asked to add a login, it rebuilt the Triage Desk page from the local `src/inbox.html`, which was older than the redesign I had made directly in n8n. I noticed the old design live; it was restored from the backup taken before the change. Rule since: the live n8n export is the master copy, patch it rather than regenerate.
+- **Login that some browsers never show.** It protected the inbox with n8n basic auth, whose native browser popup does not appear in embedded browsers. Replaced with an in-page sign-in form and header auth on the data endpoint.
+- **A viewer that could not work where it put it.** It embedded n8n's official canvas viewer in a webhook page, which stays blank because n8n sandboxes webhook HTML. The viewer stayed as a local file (`viewer.html`) and the public link became a self-drawn SVG diagram.
+- **Destructive endpoint without auth.** The setup/reset webhook, which clears the table, had no authentication and relied on staying unpublished. I asked whether it was secured; it now requires the API key too.
+- **Docs drifting from the data.** The "still open" notes in `docs/prompts.md` described an earlier run than `output/records.json`. A final review pass caught it before submission.
 
 ## Repo layout
 

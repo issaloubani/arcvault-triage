@@ -2,9 +2,7 @@
 
 ## What it does
 
-Every inbound support message, from email, a web form or an API call, is classified by an LLM, enriched with the facts a team needs, routed to a queue, and stored as one JSON record. Messages the system should not handle alone go to an Escalation queue for a human.
-
-The design rests on one rule: **the LLM reads, the code decides.** The model returns category, priority, confidence, entities and a summary. Queue choice, escalation and all arithmetic are plain JavaScript with unit tests, so every routing decision can be explained and tested without calling a model.
+Every inbound message (email, web form or API) is classified by an LLM, enriched, routed to a queue and stored as one JSON record; messages the system should not handle alone go to an Escalation queue for a human. The design rule: **the LLM reads, the code decides.** The model returns category, priority, confidence, entities and a summary; queue choice, escalation and all arithmetic are plain JavaScript with unit tests, so every routing decision can be explained without calling a model.
 
 ## System design
 
@@ -35,14 +33,12 @@ flowchart TB
 | Orchestration | n8n (self-hosted, free) | Built-in webhook, form and IMAP triggers; the flow is readable as one canvas, with notes on it |
 | LLM | `openai/gpt-oss-120b` on Groq, temperature 0 | Free tier, low latency, supports strict JSON-schema output, open weights (Apache 2.0), so it could be self-hosted later |
 | Rules | One Code node (`src/rules.js`) | Deterministic and unit-tested; the same file runs in n8n and in `tests/rules.test.js` |
-| Storage | n8n Data Table, one row per message, with a `queue` column | No external account needed; re-routing a ticket is one column update |
-| Hosting | VPS, rootless Podman, Cloudflare Tunnel to `arcvault.loubalab.com` | Live demo URL; no inbound ports opened on the server |
 
 **What triggers what, and where state is held.** A new email (IMAP), a form submission or an API call starts a run; nothing is scheduled. Each message is processed independently and n8n keeps no state between runs. The only state is the `triage_records` Data Table, one row per message with the full record in `record_json`; n8n's execution log is the audit trail of each run (input, model answer, rule output). The Triage Desk page reads that table on every load.
 
-**Channels are separate small workflows.** Each one turns its input into `{source, message}` and posts it to the intake webhook. All triage logic exists once. A channel can be switched off, or a new one (Slack, chat) added, without touching the tested core. Each channel also ends differently: the API returns the record, the form shows the customer a confirmation, email needs no reply.
+**Channels are separate small workflows.** Each one turns its input into `{source, message}` and posts it to the intake webhook, so all triage logic exists once and a channel can be added or switched off without touching the tested core.
 
-**One LLM call per message** returns classification, entities and summary together: one network round trip, one rate-limit unit, and a summary consistent with the label it came with. The cost is that confidence is produced in the same generation as everything else (see Phase 2).
+**One LLM call per message** returns classification, entities and summary together: one round trip, one rate-limit unit, and a summary consistent with its label. The cost: confidence comes from the same generation (see Phase 2).
 
 ## Routing logic
 
@@ -54,7 +50,7 @@ flowchart TB
 | Billing Issue | Billing | Finance owns invoices and contracts |
 | Technical Question | Support | Answerable from docs, no code change |
 
-**Low-confidence fallback:** if confidence is below 0.70, the record goes to Escalation instead. The record keeps `intended_queue`, so the reviewer sees where it would have gone and can confirm it with one change. If the model's answer is missing or invalid (for example, Groq still failing after 5 retries), the record also goes to Escalation, with reason `llm_output_invalid`. No message is dropped.
+**Low-confidence fallback:** if confidence is below 0.70, the record goes to the Escalation queue instead; the fallback and the human-review queue are deliberately the same place. The record keeps `intended_queue`, so the reviewer sees where it would have gone and confirms it with one change. If the model's answer is missing or invalid (for example, Groq still failing after 5 retries), the record also goes to Escalation, with reason `llm_output_invalid` and no `intended_queue`. No message is dropped.
 
 ## Escalation logic
 
@@ -80,26 +76,19 @@ A record is escalated if **any** rule matches. Every matching rule is stored in 
 | 4 | Technical Question | Low | 0.95 | Support |
 | 5 | Incident/Outage | High | 0.96 | **Escalation** (`incident`, `outage_keywords`; intended Engineering) |
 
-## Security
-
-- Groq API key: a Podman secret injected as an environment variable. It is never in the workflow JSON.
-- `POST /webhook/intake` requires an `X-API-Key` header (n8n Header Auth credential). The Triage Desk page itself is public but holds no data: it has its own sign-in form and loads records from `/webhook/queues`, which requires an `X-Inbox-Login` header (Header Auth). This replaced basic auth, whose browser popup does not show in some embedded browsers. The form is public by design, like any support form.
-- The customer's message is delimited and marked as data in the prompt. Routing does not depend on anything the model writes in free text.
-
 ## What changes at production scale
 
-- **Reliability:** n8n queue mode (Redis + workers) for parallel runs; an idempotency key (hash of source + message) so retries and duplicate emails are processed once; an error workflow that alerts on failures.
-- **Quality:** a labeled evaluation set (the 5 samples plus every human correction from the Escalation queue), run on every prompt change before release. `prompt_version` and `model` on each record show what produced it.
-- **Confidence:** self-reported confidence is not calibrated (0.95-0.96 on every sample, 0.78 on a deliberately mixed message). Replace it with token log-probabilities or self-consistency (3 samples, agreement rate), and tune the threshold on the evaluation set.
-- **Cost and latency:** a cascade, with a small fast model first and the larger model only when confidence is low. Groq's free tier allows 8k tokens/minute, which is about 4 messages per minute; a paid tier or a self-hosted model removes that limit.
-- **Storage:** Postgres instead of the n8n Data Table, so records can be indexed, reported on and kept separate from the orchestrator.
-- **Privacy:** redact personal data before it leaves for a third-party LLM, or run the open-weights model on our own GPUs for sensitive customers.
+- **Reliability:** n8n queue mode (Redis + workers), an idempotency key (hash of source + message) so retries and duplicate emails run once, and an error workflow that alerts; tell provider errors apart from invalid answers (today both become `llm_output_invalid`).
+- **Quality:** a labeled evaluation set (the samples plus every human correction), run on each prompt change; `prompt_version` and `model` on each record show what produced it.
+- **Confidence:** self-reported confidence is not calibrated (0.95-0.96 on every sample). Use log-probabilities or self-consistency and tune the threshold on the evaluation set.
+- **Cost and latency:** a small fast model first, the large one only when unsure. Groq's free tier (8k tokens/min) handles about 4 messages per minute; a paid tier or self-hosting removes the limit.
+- **Storage and privacy:** Postgres instead of the Data Table; redact personal data before it reaches a third-party LLM, or self-host the open-weights model.
 
 ## Phase 2 (one more week)
 
-1. **Feedback loop:** reviewer decisions in the Escalation queue (approve or change category/queue) are stored and become evaluation cases and few-shot examples.
-2. **Split the LLM call:** classification alone, with a calibrated confidence, then enrichment + summary.
-3. **Push to real destinations:** a Jira/Linear ticket, Slack channel or Zendesk view per queue, instead of only a table.
-4. **Incident grouping:** cluster several reports of the same outage into one incident, so on-call staff get one page instead of twenty.
-5. **Customer acknowledgment:** auto-reply with the ticket number and expected response time, by priority.
-6. **Validate extraction in code:** check that urgency signals and identifiers actually occur in the message text.
+1. **Feedback loop:** reviewer decisions in the Escalation queue become evaluation cases and few-shot examples.
+2. **Split the LLM call:** classification with a calibrated confidence first, then enrichment and summary.
+3. **Real destinations:** a Jira/Linear ticket or Slack channel per queue instead of only a table.
+4. **Incident grouping:** cluster reports of the same outage into one incident.
+5. **Customer contact:** the email channel drops the sender's address today, so a team cannot reply (I found this when reviewing the build). Capture `From` as `contact`, ask for an email on the form, and auto-acknowledge with the ticket number.
+6. **Validate extraction in code:** check that urgency signals and identifiers occur in the message text.
