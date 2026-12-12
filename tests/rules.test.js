@@ -29,6 +29,10 @@ r = triage(msg('Dashboard down. Multiple users affected.'), llm({ category: 'Inc
 assert.deepStrictEqual(r.escalation_reasons, ['incident', 'outage_keywords']);
 assert.ok(triage(msg('we have an outage'), llm()).escalation_reasons.includes('outage_keywords'));
 
+for (const text of ['we keep having outages', 'the site is down for us', 'down for everybody']) {
+  assert.ok(triage(msg(text), llm()).escalation_reasons.includes('outage_keywords'), text);
+}
+
 // Billing: disputed amount, not invoice total
 r = triage(msg('invoice'), llm({ category: 'Billing Issue', amounts: { charged: 1240, expected: 980, currency: 'USD' } }));
 assert.deepStrictEqual([r.queue, r.amounts.disputed], ['Billing', 260]);
@@ -38,7 +42,7 @@ r = triage(msg('invoice'), llm({ category: 'Billing Issue', amounts: { charged: 
 assert.deepStrictEqual(r.escalation_reasons, ['billing_over_500']); // unknown expected -> use charged
 
 // Invalid model output never drops the message
-for (const bad of ['not json', '{}', JSON.stringify(llm({ category: 'Spam' })), JSON.stringify(llm({ confidence: 7 }))]) {
+for (const bad of ['not json', '{}', JSON.stringify(llm({ category: 'Spam' })), JSON.stringify(llm({ confidence: 7 })), JSON.stringify(llm({ category: 'toString' }))]) {
   r = triage(msg('x'), bad);
   assert.deepStrictEqual([r.queue, r.escalation_reasons], ['Escalation', ['llm_output_invalid']]);
 }

@@ -60,7 +60,7 @@ A record is escalated if **any** rule matches. Every matching rule is stored in 
 |---|---|---|
 | confidence < 0.70 | `low_confidence` | Threshold from the brief; a wrong queue costs more than a human glance |
 | category is Incident/Outage | `incident` | Customer-wide impact needs a person now |
-| raw message matches "outage", "down for all/everyone", "all users", "multiple users" | `outage_keywords` | Runs on the text, not the model's answer, so it catches an outage the model mislabels |
+| raw message matches "outage(s)", "down for all/everyone/everybody/us", "all users", "multiple users" | `outage_keywords` | Runs on the text, not the model's answer, so it catches an outage the model mislabels |
 | Billing Issue with disputed amount > $500 | `billing_over_500` | Example from the brief |
 | model output invalid | `llm_output_invalid` | Fail safe, not fail silent |
 

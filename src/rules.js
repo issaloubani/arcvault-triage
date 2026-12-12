@@ -15,12 +15,12 @@ const QUEUE_BY_CATEGORY = {
 const PRIORITIES = ['Low', 'Medium', 'High'];
 const URGENCY_LEVELS = ['low', 'medium', 'high'];
 // Runs on the raw message, independent of the model, to catch outages it mislabels.
-const OUTAGE_RE = /\boutage\b|\bdown for (all|everyone)\b|\ball users\b|\bmultiple users\b/i;
+const OUTAGE_RE = /\boutages?\b|\bdown for (all|everyone|everybody|us)\b|\ball users\b|\bmultiple users\b/i;
 
 function validate(llm) {
   const errors = [];
   if (!llm || typeof llm !== 'object') return ['not a JSON object'];
-  if (!(llm.category in QUEUE_BY_CATEGORY)) errors.push(`bad category: ${llm.category}`);
+  if (!Object.hasOwn(QUEUE_BY_CATEGORY, llm.category)) errors.push(`bad category: ${llm.category}`);
   if (!PRIORITIES.includes(llm.priority)) errors.push(`bad priority: ${llm.priority}`);
   if (typeof llm.confidence !== 'number' || llm.confidence < 0 || llm.confidence > 1) errors.push(`bad confidence: ${llm.confidence}`);
   if (typeof llm.core_issue !== 'string' || !llm.core_issue.trim()) errors.push('missing core_issue');

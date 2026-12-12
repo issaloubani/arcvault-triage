@@ -85,7 +85,8 @@ queues_js = """// Group stored records by queue for a read-only view.
 const out = { Engineering: [], Product: [], Billing: [], Support: [], Escalation: [] };
 for (const { json: row } of $input.all()) {
   if (!row.record_json) continue; // empty table -> one empty item
-  const rec = JSON.parse(row.record_json);
+  let rec;
+  try { rec = JSON.parse(row.record_json); } catch { continue; } // one bad row must not break the whole view
   (out[rec.queue] ||= []).push(rec);
 }
 return [{ json: out }];
