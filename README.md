@@ -10,9 +10,9 @@ An n8n workflow that classifies inbound support messages with an LLM, routes the
 
 All 5 samples end to end (3 min).
 
-https://github.com/user-attachments/assets/fd5d985b-3448-43e0-ab72-5bd932959fc0
+https://github.com/user-attachments/assets/5568d580-7421-4301-b854-eafd0d0c10d8
 
-Full quality: [`demo/arcvault-demo.mp4`](demo/arcvault-demo.mp4)
+Full quality (1080p, 47 MB): [download](https://github.com/issaloubani/arcvault-triage/raw/main/demo/arcvault-demo.mp4) · [`demo/arcvault-demo.mp4`](demo/arcvault-demo.mp4)
 
 ## Live demo
 
